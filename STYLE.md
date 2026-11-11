@@ -166,6 +166,20 @@ Start from `templates/pyproject.toml`. Order: `build-system`, `project`,
   preview-only rule, so the template sets `preview = true` with
   `explicit-preview-rules = true`). The notice goes above the module docstring
   and the `__future__` import. Excluded generated code (F6) is exempt.
+- **C8** Every test suite includes an always-pass smoke test, in its own
+  `tests/test_setup.py`. It proves the runner, discovery and CI wiring work
+  even when no real tests exist yet, and it stays once real tests exist. Don't
+  delete it when replacing a placeholder `tests.py` with a `tests/` package.
+  For pytest projects (C6):
+
+  ```python
+  def test_always_pass() -> None:
+      """Should always pass. Shows test runner is working."""
+      assert True
+  ```
+
+  Django apps use a `TestCase` instead: `class TestSetup(TestCase)` with the
+  same `test_always_pass` method calling `self.assertTrue(True)`.
 
 ## 7. CI and automation
 

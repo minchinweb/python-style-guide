@@ -15,9 +15,9 @@ otherwise.
 
 | Concern                    | Standard                                                    | Replaces                             |
 | -------------------------- | ----------------------------------------------------------- | ------------------------------------ |
-| Formatter                  | `ruff format`                                               | black                                |
-| Import sorting             | `ruff check` rule `I`                                       | isort                                |
-| Linting                    | `ruff check`                                                | flake8, flake8-pyproject             |
+| Formatter                  | black                                                       | `ruff format`                        |
+| Import sorting             | isort (profile `black`)                                     | `ruff check` rule `I`                |
+| Linting                    | `ruff check`, three rules only (F3)                         | flake8, ruff's wider rule sets       |
 | Dependencies / venv / lock | `uv` (`uv.lock`)                                            | pip-tools, `.requirements/*.in/.txt` |
 | Build backend              | setuptools (>= 77)                                          | `setup.py`, `setup.cfg`              |
 | Tests                      | pytest (Django `TestCase` for Django apps)                  |                                      |
@@ -26,29 +26,37 @@ otherwise.
 | CI                         | GitHub Actions `check.yml` with `setup-uv`                  |                                      |
 | Pre-commit                 | not used                                                    |                                      |
 
-## 2. Formatting and linting (ruff)
+## 2. Formatting and linting (black, isort, ruff)
 
-- **F1** One tool: ruff. No `[tool.black]` or `[tool.flake8]` tables, and no
-  black/isort/flake8 in dependencies. The one exception is a `[tool.isort]`
-  table mirroring the ruff isort settings (F4): `minchin.releaser` runs isort
-  before a release (and brings isort in itself), and needs it to agree with ruff.
-- **F2** Line length **88**.
-- **F3** `[tool.ruff.lint] extend-select` is `A B E W I N PTH RUF SIM UP YTT`
-  (default rules `E4 E7 E9 F` stay on). `future-annotations = true`.
-  Add rule families deliberately, with a comment saying what they are.
-  `SIM108` (use a ternary) is ignored: a short `if`/`else` block is preferred.
-- **F4** Import sorting keeps the historic style: `force-sort-within-sections
-  = true` (so `import x` and `from x import y` sort together by module name),
-  `known-first-party = ["minchin", ...]`. The Django and Pelican sections are
+black and isort do the formatting and import sorting: they are settled and
+change little between releases. ruff checks only a few rules (F3), because it
+changes often and its rule sets go well past uncontroversial formatting.
+
+- **F1** black formats, isort sorts imports, and ruff checks the rules in F3
+  and nothing else. No `ruff format`, no ruff `I` rules other than `I002`, no
+  `[tool.ruff.format]` table, and no `[tool.flake8]` or flake8 in dependencies.
+  `minchin.releaser` also runs isort before a release, from the same
+  `[tool.isort]` table.
+- **F2** Line length **88**, set in `[tool.black]` and `[tool.isort]`.
+- **F3** `[tool.ruff.lint] select` (not `extend-select`, so ruff's default
+  rules are off) is exactly `CPY001 I002 PTH`: the copyright notice (C7), the
+  `__future__` import (C1) and `pathlib` (C3). Add a rule only if it is stable
+  and uncontroversial, with a comment saying what it is.
+- **F4** isort uses `profile = "black"` (so the two agree) and keeps the
+  historic style: `force_sort_within_sections = true` (so `import x` and
+  `from x import y` sort together by module name),
+  `known_first_party = ["minchin", ...]`. The Django and Pelican sections are
   standard boilerplate in every `pyproject.toml` (even when unused), via
-  `section-order` and `[tool.ruff.lint.isort.sections]`, so they never need
+  `known_django`, `known_pelican` and `sections`, so they never need
   reviewing. Order: future, standard-library, django, pelican, third-party,
   first-party, local-folder.
-- **F5** `[tool.ruff.format] docstring-code-format = true`, and
-  `line-ending = "auto"`. (`native` would make the Linux CI runner rewrite
-  every CRLF file checked out on Windows.)
-- **F6** `force-exclude = true` and exclude generated code (migrations,
-  submodules, `_build`) so a repo-wide `--fix` is safe.
+- **F5** black runs with its defaults beyond F2 and F6: it takes its target
+  versions from `requires-python`, and keeps each file's line endings, so
+  Windows (CRLF working tree) and the Linux CI runner don't fight.
+- **F6** Generated code (migrations, submodules, `_build`) is excluded from
+  all three tools, including when a path is given explicitly, so a repo-wide
+  fix is safe: black `force-exclude`, isort `extend_skip_glob` with
+  `filter_files = true`, ruff `force-exclude = true` with `extend-exclude`.
 - **F7** Per-file ignores are listed with a reason in a comment. Prefer a
   per-file ignore over a global one.
 - **F8** Before finishing a change: `uv run invoke format`, then
@@ -83,7 +91,8 @@ otherwise.
 
 Start from `templates/pyproject.toml`. Order: `build-system`, `project`,
 `project.optional-dependencies`, `project.urls`, `dependency-groups`,
-`tool.setuptools.*`, other tools alphabetically (`pytest`, then `ruff`).
+`tool.setuptools.*`, other tools alphabetically (`black`, `isort`, `pytest`,
+then `ruff`).
 
 - **P1** `pyproject.toml` is the only packaging file. No `setup.py`,
   `setup.cfg` or `MANIFEST.in` unless a documented need remains
@@ -92,8 +101,8 @@ Start from `templates/pyproject.toml`. Order: `build-system`, `project`,
   expression) plus `license-files`; no `License ::` classifier.
 - **P3** `requires-python` is always set. Policy: support as old as is
   practical, test on the newest stable (3.15 at time of writing), and use
-  newer language features where they help. Ruff derives its target version
-  from `requires-python`, so `UP` rewrites stay compatible. Use
+  newer language features where they help. black derives its target versions
+  from `requires-python`. Use
   `from __future__ import annotations` so `X | None` hints work on old
   versions.
 - **P4** Only `version` and `readme` are dynamic.
@@ -184,11 +193,12 @@ Start from `templates/pyproject.toml`. Order: `build-system`, `project`,
 ## 7. CI and automation
 
 - **A1** `.github/workflows/check.yml` (lint and formatting only): on push, a
-  `format` job runs `ruff check --fix`, `ruff format` and `taplo format
-  pyproject.toml`, and pushes a `🤖 Apply style fixes` commit if anything
-  changed; a `lint` job then runs `invoke lint` (ruff, `validate-pyproject`,
-  taplo `--check`). Pull requests from forks only run `lint` (they can't be
-  pushed to).
+  `format` job runs `ruff check --fix` (which adds the `__future__` import),
+  then `isort .`, `black .` and `taplo format pyproject.toml`, and pushes one
+  `🤖 Apply style fixes` commit if anything changed; a `lint` job then runs
+  `invoke lint` (isort `--check`, black `--check`, ruff,
+  `validate-pyproject`, taplo `--check`). Pull requests from forks only run
+  `lint` (they can't be pushed to).
 - **A2** `.github/workflows/test.yml` is a separate run: a `detect` job looks
   for test files, and the `test` job (a Python version matrix) runs only when
   there are some. Commits made by the `format` job use `GITHUB_TOKEN`, so they
@@ -197,6 +207,14 @@ Start from `templates/pyproject.toml`. Order: `build-system`, `project`,
 - **A3** No pre-commit.
 - **A4** Dependabot (`.github/dependabot.yaml`) for `uv` and `github-actions`
   ecosystems. (Assumed: see open items.)
+- **A5** `.github/workflows/isort.yml` sorts imports and nothing else, for a
+  repo that doesn't run `check.yml` (which already runs isort; don't use
+  both). Start from `templates/.github/workflows/isort.yml`, and set
+  `branches` to the repo's default branch, plus `dev` where it has one. On
+  push and pull request it runs `isort .` (`olance/isort-action`), commits
+  `🤖 isort auto-applied` and pushes it to the branch that triggered the run.
+  Pull requests from forks run the check but are not pushed to (their token
+  is read-only). It needs the `[tool.isort]` table (F4). This repo runs a copy.
 
 ## 8. Tooling repos
 
@@ -208,8 +226,8 @@ standards, and drops the packaging ones.
   `pyproject.toml`. Without that marker a repo is audited as a library.
 - **K2** Start from `templates/pyproject-tooling.toml`: a minimal `[project]`
   table (`name`, `version = "0"`, `requires-python`, `dependencies`), the
-  `[dependency-groups]`, `[tool.uv] package = false`, and the same ruff and
-  pytest config as a library (with `testpaths = ["tests"]`).
+  `[dependency-groups]`, `[tool.uv] package = false`, and the same black,
+  isort, ruff and pytest config as a library (with `testpaths = ["tests"]`).
 - **K3** Not required: build backend, `license-files`, classifiers, project
   URLs, a `minchin/` package. Still required: F1-F9, D1-D5, `README`,
   a changelog (L5), `LICENSE.txt`, `tasks.py`, `.editorconfig`, `.gitignore`,
@@ -230,13 +248,13 @@ requirements on top.
 
 - **H1** Declared with `[tool.python-style] kind = "homeassistant"` in
   `pyproject.toml`. Start from `templates/pyproject-homeassistant.toml`: a
-  minimal `[project]` table, `[tool.uv] package = false`, the same ruff config
-  as a library, and Home Assistant's pytest settings. K3's list of what is
-  and isn't required applies, with the changes below.
+  minimal `[project]` table, `[tool.uv] package = false`, the same black, isort
+  and ruff config as a library, and Home Assistant's pytest settings. K3's
+  list of what is and isn't required applies, with the changes below.
 - **H2** Layout: the integration lives in `custom_components/<domain>/` (HACS
   requires this path), with `manifest.json`, `__init__.py`, `config_flow.py`,
   `constants.py`, `strings.json`, `translations/en.json` and `icons.json`.
-  `hacs.json` is at the repo root. `known-first-party = ["custom_components"]`
+  `hacs.json` is at the repo root. `known_first_party = ["custom_components"]`
   replaces `minchin` (F4).
 - **H3** The version lives only in `manifest.json` (`"version"`), which HACS
   and Home Assistant read. `pyproject.toml` has `version = "0"`, and there is

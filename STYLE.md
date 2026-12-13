@@ -36,7 +36,11 @@ changes often and its rule sets go well past uncontroversial formatting.
   and nothing else. No `ruff format`, no ruff `I` rules other than `I002`, no
   `[tool.ruff.format]` table, and no `[tool.flake8]` or flake8 in dependencies.
   `minchin.releaser` also runs isort before a release, from the same
-  `[tool.isort]` table.
+  `[tool.isort]` table. Current black and isort releases need a newer Python
+  than many projects support, so where `requires-python` is older than
+  3.11, their `dev` entries carry a `python_version >= '3.11'` marker:
+  formatting and linting run on the newest Python only, and every project
+  gets one black version (and so one style).
 - **F2** Line length **88**, set in `[tool.black]` and `[tool.isort]`.
 - **F3** `[tool.ruff.lint] select` (not `extend-select`, so ruff's default
   rules are off) is exactly `CPY001 I002 PTH`: the copyright notice (C7), the

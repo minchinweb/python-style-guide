@@ -63,8 +63,10 @@ dev = [
   "invoke >= 2.2",
   "minchin.tasks >= 1.1",
   "pytest >= 8",
-  "black >= 26.12",
-  "isort >= 9.0",
+  # formatting runs on a new Python only; these releases need 3.11 (black) and
+  # 3.10 (isort), newer than `requires-python`
+  "black >= 26.12; python_version >= '3.11'",
+  "isort >= 9.0; python_version >= '3.11'",
   "ruff >= 0.17",
   { include-group = "release" },
 ]

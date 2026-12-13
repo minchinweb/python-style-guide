@@ -104,6 +104,6 @@ required-imports = ["from __future__ import annotations"]
 [tool.ruff.lint.per-file-ignores]
 # Settings files hold plain values, with nothing to annotate. Harmless if the
 # file doesn't exist in a project.
-"docs/conf.py" = ["I002"]    # Sphinx
-"pelicanconf.py" = ["I002"]  # Pelican
-"publishconf.py" = ["I002"]  # Pelican (`from pelicanconf import *`)
+"docs/conf.py" = ["I002"]   # Sphinx
+"pelicanconf.py" = ["I002"] # Pelican
+"publishconf.py" = ["I002"] # Pelican (`from pelicanconf import *`)

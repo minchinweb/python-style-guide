@@ -6,9 +6,8 @@ Reference for setting up and maintaining my Python projects.
   `pyproject.toml`, layout, code, CI).
 - [`templates/`](templates/) -- starting files for a new library:
   `pyproject.toml`, `tasks.py`, `invoke.yaml`, `.editorconfig`,
-  `.github/workflows/{check,test}.yml`. `.github/workflows/format-check.yaml`
-  applies the formatting standard alone, for a repo without `check.yml`
-  (this repo runs a copy). `pyproject-tooling.toml` is for a tooling repo;
+  `.github/workflows/format-check.yaml` (formatting and linting; this repo
+  runs a copy) and `test.yml`. `pyproject-tooling.toml` is for a tooling repo;
   `pyproject-homeassistant.toml` and `homeassistant/`
   (`conftest.py`, `hacs.json`, `validate.yml`, `README-install.md`) are for
   a Home Assistant custom integration (STYLE.md section 9).

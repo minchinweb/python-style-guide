@@ -23,7 +23,7 @@ otherwise.
 | Tests                      | pytest (Django `TestCase` for Django apps)                  |                                      |
 | Task runner                | invoke (`tasks.py`), shared tasks from `minchin.tasks`      |                                      |
 | Release                    | `minchin.releaser` via invoke                               |                                      |
-| CI                         | GitHub Actions `check.yml` with `setup-uv`                  |                                      |
+| CI                         | GitHub Actions `format-check.yaml` with `setup-uv`          |                                      |
 | Pre-commit                 | not used                                                    |                                      |
 
 ## 2. Formatting and linting (black, isort, ruff)
@@ -140,7 +140,7 @@ then `ruff`).
 - **L4** Repo root contains: `pyproject.toml`, `uv.lock`, `README.rst` (or
   `README.md` for apps), a changelog (L5), `LICENSE.txt`, `tasks.py`, `invoke.yaml`,
   `.editorconfig`, `.gitignore`, `.gitattributes`,
-  `.github/workflows/check.yml` and `test.yml`. Docs in `docs/`.
+  `.github/workflows/format-check.yaml` and `test.yml`. Docs in `docs/`.
   The audit checks the **exact casing** of these names (e.g. `CHANGELOG.rst`,
   not `changelog.rst`; `README.rst`, not `Readme.rst`; `LICENSE.txt`, not
   `License.txt`, `LICENSE` or `LICENSE.rst`; the `.txt` opens in Windows).
@@ -198,36 +198,32 @@ then `ruff`).
 
 ## 7. CI and automation
 
-- **A1** `.github/workflows/check.yml` (lint and formatting only): on push, a
-  `format` job runs `ruff check --fix` (which adds the `__future__` import),
-  then `isort .`, `black .` and `taplo format pyproject.toml`, and pushes one
-  `🤖 Apply style fixes` commit if anything changed; a `lint` job then runs
-  `invoke lint` (isort `--check`, black `--check`, ruff,
-  `validate-pyproject`, taplo `--check`). Pull requests from forks only run
-  `lint` (they can't be pushed to).
+- **A1** `.github/workflows/format-check.yaml` (formatting and linting
+  only), from `templates/.github/workflows/format-check.yaml`. On every push
+  to a branch it runs ruff `--fix` (only if the repo configures ruff: without
+  a config it would check ruff's defaults, not F3's rules; it goes first
+  because it adds the `__future__` import), isort, black, then
+  `taplo format` on every tracked `.toml` file. Each tool commits its own
+  fixes (`🤖 isort auto-applied` and so on), then one push, so a run can add
+  up to four commits. It then fails the run on what no tool could fix:
+  leftover ruff problems, and a `pyproject.toml` that `validate-pyproject`
+  rejects. With a `uv.lock` the tools come from the `dev` group (the
+  versions `invoke format` uses); without one, from `uvx` at versions pinned
+  in the workflow, so a repo not set up with uv runs it too. Pull requests
+  from forks run it but are not pushed to (their token is read-only): their
+  run fails if any tool changed something. Pull requests from the repo
+  itself are covered by their pushes. It replaces the older `check.yml`
+  and `isort.yml`; don't keep either alongside it, or two runs push fixes
+  to the same branch.
 - **A2** `.github/workflows/test.yml` is a separate run: a `detect` job looks
   for test files, and the `test` job (a Python version matrix) runs only when
-  there are some. Commits made by the `format` job use `GITHUB_TOKEN`, so they
-  do not start new runs: `lint` re-checks the fixed code itself, but the tests
-  run on the commit as pushed (the fixes are style-only).
+  there are some. Commits made by `format-check.yaml` use `GITHUB_TOKEN`, so
+  they do not start new runs: the tests run on the commit as pushed (the
+  fixes are style-only).
 - **A3** No pre-commit.
 - **A4** Dependabot (`.github/dependabot.yaml`) for `uv` and `github-actions`
   ecosystems. (Assumed: see open items.)
-- **A5** `.github/workflows/format-check.yaml` applies the formatting
-  standard (F1-F9) on its own, for a repo that doesn't run `check.yml`
-  (which already does the same; don't use both), such as one not set up
-  with uv. Start from `templates/.github/workflows/format-check.yaml`, and
-  set `branches` to the repo's default branch, plus `dev` where it has one.
-  On push and pull request it runs ruff `--fix` (only if the repo configures
-  ruff: without a config it would check ruff's defaults, not F3's rules),
-  isort, black, then `taplo format` on every tracked `.toml` file. Each tool
-  commits its own fixes (`🤖 isort auto-applied` and so on), then one push,
-  so a run can add up to four commits. With a `uv.lock` the tools come from
-  the `dev` group (the versions `invoke format` uses); without one, from
-  `uvx` at versions pinned in the workflow. Pull requests from forks are not
-  pushed to (their token is read-only): their run fails if any tool changed
-  something. Problems ruff can't fix fail the run after the push. This repo
-  runs a copy.
+- **A5** Merged into A1.
 
 ## 8. Tooling repos
 
@@ -244,7 +240,7 @@ standards, and drops the packaging ones.
 - **K3** Not required: build backend, `license-files`, classifiers, project
   URLs, a `minchin/` package. Still required: F1-F9, D1-D5, `README`,
   a changelog (L5), `LICENSE.txt`, `tasks.py`, `.editorconfig`, `.gitignore`,
-  `.gitattributes`, `.github/workflows/check.yml`. (`invoke.yaml` only
+  `.gitattributes`, `.github/workflows/format-check.yaml`. (`invoke.yaml` only
   configures `minchin.releaser`, so tooling repos don't need it.)
 - **K4** Tests live in a top-level `tests/` (nothing ships), run by
   `test.yml` when present.
@@ -305,7 +301,7 @@ requirements on top.
   `translations/`, which can't use `[%key:...%]` references, so
   `translations/en.json` is `strings.json` with them resolved, checked by a
   test.
-- **H9** CI: `check.yml` and `test.yml` (A1, A2), plus `validate.yml`, which
+- **H9** CI: `format-check.yaml` and `test.yml` (A1, A2), plus `validate.yml`, which
   runs the HACS action (`hacs/action`, category `integration`) and
   `hassfest`. See `templates/homeassistant/validate.yml`.
 - **H10** Root files: as K3, with `README.md` (HACS renders it as the
@@ -331,6 +327,6 @@ requirements on top.
 ## 10. Open items
 
 - Type checker (mypy or ty) not yet required.
-- The `fix` job pushes straight to the branch; protected branches would need a
-  bot token or a change of approach.
+- `format-check.yaml` pushes straight to the branch; protected branches would
+  need a bot token or a change of approach.
 - `.gitattributes` text normalization (`* text=auto`) is not yet standard.

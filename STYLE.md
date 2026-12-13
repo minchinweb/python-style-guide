@@ -207,14 +207,21 @@ then `ruff`).
 - **A3** No pre-commit.
 - **A4** Dependabot (`.github/dependabot.yaml`) for `uv` and `github-actions`
   ecosystems. (Assumed: see open items.)
-- **A5** `.github/workflows/isort.yml` sorts imports and nothing else, for a
-  repo that doesn't run `check.yml` (which already runs isort; don't use
-  both). Start from `templates/.github/workflows/isort.yml`, and set
-  `branches` to the repo's default branch, plus `dev` where it has one. On
-  push and pull request it runs `isort .` (`olance/isort-action`), commits
-  `🤖 isort auto-applied` and pushes it to the branch that triggered the run.
-  Pull requests from forks run the check but are not pushed to (their token
-  is read-only). It needs the `[tool.isort]` table (F4). This repo runs a copy.
+- **A5** `.github/workflows/format-check.yaml` applies the formatting
+  standard (F1-F9) on its own, for a repo that doesn't run `check.yml`
+  (which already does the same; don't use both), such as one not set up
+  with uv. Start from `templates/.github/workflows/format-check.yaml`, and
+  set `branches` to the repo's default branch, plus `dev` where it has one.
+  On push and pull request it runs ruff `--fix` (only if the repo configures
+  ruff: without a config it would check ruff's defaults, not F3's rules),
+  isort, black, then `taplo format` on every tracked `.toml` file. Each tool
+  commits its own fixes (`🤖 isort auto-applied` and so on), then one push,
+  so a run can add up to four commits. With a `uv.lock` the tools come from
+  the `dev` group (the versions `invoke format` uses); without one, from
+  `uvx` at versions pinned in the workflow. Pull requests from forks are not
+  pushed to (their token is read-only): their run fails if any tool changed
+  something. Problems ruff can't fix fail the run after the push. This repo
+  runs a copy.
 
 ## 8. Tooling repos
 

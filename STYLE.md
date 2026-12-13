@@ -60,7 +60,9 @@ changes often and its rule sets go well past uncontroversial formatting.
 - **F6** Generated code (migrations, submodules, `_build`) is excluded from
   all three tools, including when a path is given explicitly, so a repo-wide
   fix is safe: black `force-exclude`, isort `extend_skip_glob` with
-  `filter_files = true`, ruff `force-exclude = true` with `extend-exclude`.
+  `filter_files = true` (and `skip_gitignore = true`, as black and ruff skip
+  git-ignored files by default), ruff `force-exclude = true` with
+  `extend-exclude`.
 - **F7** Per-file ignores are listed with a reason in a comment. Prefer a
   per-file ignore over a global one.
 - **F8** Before finishing a change: `uv run invoke format`, then

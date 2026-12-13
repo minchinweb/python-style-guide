@@ -112,6 +112,8 @@ known_first_party = ["minchin"]
 # also skip these paths when they are given explicitly
 extend_skip_glob = ["_build/*", "*/migrations/*"]
 filter_files = true
+# like black and ruff, skip what git ignores (e.g. an old `env/` folder)
+skip_gitignore = true
 # Framework sections are standard boilerplate; an unused one costs nothing.
 # Delete a section's name from `sections` only if its package clashes.
 known_django = ["django"]

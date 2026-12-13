@@ -301,9 +301,9 @@ requirements on top.
   `translations/`, which can't use `[%key:...%]` references, so
   `translations/en.json` is `strings.json` with them resolved, checked by a
   test.
-- **H9** CI: `format-check.yaml` and `test.yml` (A1, A2), plus `validate.yml`, which
-  runs the HACS action (`hacs/action`, category `integration`) and
-  `hassfest`. See `templates/homeassistant/validate.yml`.
+- **H9** CI: `format-check.yaml` and `test.yml` (A1, A2), plus
+  `validate.yml`, which runs the HACS action (`hacs/action`, category
+  `integration`) and `hassfest`. See `templates/homeassistant/validate.yml`.
 - **H10** Root files: as K3, with `README.md` (HACS renders it as the
   integration's page) rather than `README.rst`.
 - **H11** `README.md` has an "Install to my Home Assistant" button near the

@@ -17,7 +17,7 @@ otherwise.
 | -------------------------- | ----------------------------------------------------------- | ------------------------------------ |
 | Formatter                  | black                                                       | `ruff format`                        |
 | Import sorting             | isort (profile `black`)                                     | `ruff check` rule `I`                |
-| Linting                    | `ruff check`, three rules only (F3)                         | flake8, ruff's wider rule sets       |
+| Linting                    | `ruff check`, a short list of rules (F3)                    | flake8, ruff's wider rule sets       |
 | Dependencies / venv / lock | `uv` (`uv.lock`)                                            | pip-tools, `.requirements/*.in/.txt` |
 | Build backend              | setuptools (>= 77)                                          | `setup.py`, `setup.cfg`              |
 | Tests                      | pytest (Django `TestCase` for Django apps)                  |                                      |
@@ -43,9 +43,25 @@ changes often and its rule sets go well past uncontroversial formatting.
   gets one black version (and so one style).
 - **F2** Line length **88**, set in `[tool.black]` and `[tool.isort]`.
 - **F3** `[tool.ruff.lint] select` (not `extend-select`, so ruff's default
-  rules are off) is exactly `CPY001 I002 PTH`: the copyright notice (C7), the
-  `__future__` import (C1) and `pathlib` (C3). Add a rule only if it is stable
-  and uncontroversial, with a comment saying what it is.
+  rules are off) is exactly this list, copied from `templates/pyproject.toml`:
+  - `CPY001`, the copyright notice (C7); `I002`, the `__future__` import (C1);
+    `PTH`, `pathlib` (C3).
+  - `F`, pyflakes: undefined names, unused imports, star imports. A port of a
+    long-settled tool, so it rarely changes.
+  - `DJ`, flake8-django. It only matches Django code (model and form
+    subclasses, `render(..., locals())`), so it is harmless in other projects.
+  - `N818`, exception names end in `Error`. A deliberate exception gets a
+    `noqa` with its reason.
+  - These bugbear rules, each a near-certain bug: `B002 B003 B006 B008 B012
+    B014 B015 B016 B017 B018 B019 B020 B021 B023 B025 B029 B030 B031 B032 B033
+    B035 B039 B904`. Not the rest of `B`: those are opinions (`B007`, `B009`,
+    `B028`, ...) or push a change onto every call (`B905`, `B911`, `B912`
+    want `strict=`).
+
+  Whole sets (`F`, `DJ`, `PTH`) are named only where ruff seldom adds a rule;
+  otherwise rules are listed by code, so a ruff upgrade doesn't switch on new
+  ones. Add a rule only if it is stable and uncontroversial, with a comment
+  saying what it is.
 - **F4** isort uses `profile = "black"` (so the two agree) and keeps the
   historic style: `force_sort_within_sections = true` (so `import x` and
   `from x import y` sort together by module name),
